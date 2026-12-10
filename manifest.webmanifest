@@ -1,0 +1,16 @@
+{
+  "name": "Маршрут Кам'янцем",
+  "short_name": "Маршрут",
+  "description": "Найкраща піша прогулянка Кам'янцем-Подільським у межах обраної відстані",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe7",
+  "theme_color": "#7a3e1d",
+  "lang": "uk",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}

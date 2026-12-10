@@ -1,0 +1,147 @@
+:root {
+  --brick: #7a3e1d;
+  --brick2: #a4562a;
+  --stone: #f4efe7;
+  --ink: #2a2420;
+  --muted: #6f655c;
+  --ok: #2f7a3b;
+  --no: #b3362b;
+  --line: #ddd3c5;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--stone); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+button.primary { background: var(--brick); border-color: var(--brick); color: #fff; }
+button.ghost { background: transparent; }
+button.danger { color: var(--no); }
+button.small { padding: 6px 10px; font-size: 14px; }
+button:disabled { opacity: .5; }
+a { color: var(--brick2); }
+.screen { display: none; min-height: 100%; flex-direction: column; }
+.screen.active { display: flex; }
+.hero { padding: 28px 20px 8px; background: linear-gradient(160deg, var(--brick), var(--brick2)); color: #fff; }
+.hero h1 { margin: 0 0 6px; font-size: 26px; }
+.hero p { margin: 0 0 12px; opacity: .92; }
+.panel { padding: 14px 16px; }
+.panel.scroll { overflow: auto; flex: 1; }
+.row-label { margin: 14px 0 6px; font-weight: 600; }
+input[type=range] { width: 100%; accent-color: var(--brick); }
+input[type=search], input[type=text], input[type=number], input[type=url], select, textarea {
+  width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+textarea { min-height: 90px; resize: vertical; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { flex: 1 1 30%; font-size: 14px; padding: 9px 6px; }
+.seg button.on { background: var(--brick); color: #fff; border-color: var(--brick); }
+.hint { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+.actions { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 12px; }
+.actions.sticky { position: sticky; bottom: 0; background: var(--stone); border-top: 1px solid var(--line); flex-direction: row; }
+.actions.sticky button { flex: 1; }
+.status { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 16px; }
+.foot { text-align: center; font-size: 14px; margin: 8px 0 20px; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+.topbar span { flex: 1; font-weight: 600; }
+.map { width: 100%; background: #e8e2d8; }
+.map.full { flex: 1; min-height: 60vh; }
+.map.half { height: 45vh; }
+.map.third { height: 32vh; }
+
+/* Картки */
+.deck { position: relative; flex: 1; margin: 12px; min-height: 420px; }
+.card { position: absolute; inset: 0; background: #fff; border-radius: var(--radius); box-shadow: 0 6px 22px rgba(60, 40, 20, .18);
+  overflow: hidden; display: flex; flex-direction: column; touch-action: pan-y; user-select: none; transition: transform .25s, opacity .25s; }
+.card.dragging { transition: none; }
+.card .ph { height: 46%; min-height: 180px; background: #d9cfc1 center/cover no-repeat; position: relative; }
+.card .ph .attr { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; }
+.card .ph .attr a { color: #fff; }
+.card .body { padding: 12px 14px; overflow: auto; flex: 1; }
+.card h3 { margin: 0 0 6px; font-size: 20px; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #efe6da; color: var(--brick); margin-right: 6px; }
+.badge.l1 { background: var(--brick); color: #fff; }
+.stamp { position: absolute; top: 16px; padding: 4px 12px; border: 3px solid; border-radius: 8px; font-weight: 800; font-size: 22px; opacity: 0; }
+.stamp.yes { left: 16px; color: var(--ok); }
+.stamp.no { right: 16px; color: var(--no); }
+.swipe-buttons { display: flex; justify-content: center; gap: 18px; padding: 8px 0 18px; }
+.round { border-radius: 99px; min-width: 64px; height: 64px; font-weight: 700; }
+.round.yes { background: var(--ok); color: #fff; border-color: var(--ok); min-width: 120px; }
+.round.no { background: #fff; color: var(--no); min-width: 100px; }
+
+/* Маршрут */
+.stops { padding-left: 22px; }
+.stops li { margin: 6px 0; }
+.stops .meta { color: var(--muted); font-size: 13px; }
+.sum { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.sum div { flex: 1 1 40%; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.sum b { display: block; font-size: 18px; }
+.math { margin: 8px 0; font-size: 14px; color: var(--muted); }
+.num-icon { background: var(--brick); color: #fff; border-radius: 99px; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.num-icon.start { background: #222; }
+.num-icon.dim { background: #b9ab99; }
+
+/* Навігація */
+.banner { background: var(--brick); color: #fff; padding: 12px 14px; font-size: 18px; font-weight: 600; min-height: 50px; }
+.navcard { background: #fff; border-top: 1px solid var(--line); padding: 10px 12px; }
+.navnext { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.navbtns { display: flex; gap: 8px; }
+.navbtns button { flex: 1; font-size: 14px; }
+.me { width: 18px; height: 18px; border-radius: 50%; background: #1d6fe0; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(29,111,224,.35); }
+
+/* Модальне вікно */
+.modal { position: fixed; inset: 0; background: rgba(20, 14, 8, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 2000; }
+.modal.hidden { display: none; }
+.modal.editing { background: transparent; pointer-events: none; }
+.modal.editing .modal-box { pointer-events: auto; max-height: 64vh; box-shadow: 0 -6px 24px rgba(0,0,0,.25); }
+.modal-box { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; border-radius: 16px 16px 0 0; }
+.modal-box .ph { height: 240px; background: #d9cfc1 center/cover no-repeat; position: relative; }
+.modal-box .ph .attr { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; }
+.modal-box .ph .attr a { color: #fff; }
+#modalBody { padding: 0 0 4px; }
+#modalBody .txt { padding: 12px 16px; }
+#modalBody h3 { margin: 0 0 6px; }
+.modal-actions { display: flex; gap: 8px; padding: 10px 16px 16px; flex-wrap: wrap; }
+.modal-actions button { flex: 1; }
+.form label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 3px; }
+.form .two { display: flex; gap: 8px; }
+.form .two > div { flex: 1; }
+
+/* Редактор */
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.toolbar button, .filebtn { font-size: 13px; padding: 7px 10px; }
+.filebtn { border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+.filebtn input { display: none; }
+.edlist { margin-top: 8px; }
+.edrow { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.edrow .nm { flex: 1; }
+.edrow .warn { color: var(--no); font-size: 12px; }
+.edrow.off .nm { color: var(--muted); text-decoration: line-through; }
+.prose p { margin: 0 0 12px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 3000; max-width: 90vw; }
+.toast.hidden { display: none; }
+@media (min-width: 900px) {
+  body { max-width: 900px; margin: 0 auto; box-shadow: 0 0 30px rgba(0,0,0,.08); }
+}
+
+/* Мова й перемикачі */
+.hero { position: relative; }
+.lang { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
+.lang button { padding: 4px 9px; font-size: 13px; background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.5); }
+.lang button.on { background: #fff; color: var(--brick); }
+.hero h1 { padding-right: 96px; }
+#knowSeg { margin-top: 4px; }
+.check { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 15px; }
+.check input { width: 20px; height: 20px; accent-color: var(--brick); }
+.check.hidden { display: none; }
+.phase-sep { list-style: none; color: var(--muted); font-size: 13px; margin: 10px 0 2px -22px; border-top: 1px dashed var(--line); padding-top: 6px; }
+
+/* Безпечні зони iPhone (виріз, «домашня» смужка) і висота екрана з урахуванням панелей браузера */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.hero, .topbar, .banner { padding-top: max(10px, env(safe-area-inset-top)); }
+.hero { padding-top: max(28px, calc(env(safe-area-inset-top) + 12px)); }
+.actions.sticky, .navcard, .swipe-buttons, .modal-actions { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
+@supports (height: 100dvh) { .modal-box { max-height: 92dvh; } .modal.editing .modal-box { max-height: 64dvh; } .map.full { min-height: 60dvh; } .map.half { height: 45dvh; } .map.third { height: 32dvh; } }
+input, select, textarea { font-size: 16px; }
+/* Жест гортання картки має працювати з будь-якого місця, зокрема з прокручуваного опису */
+.card * { touch-action: pan-y; }
