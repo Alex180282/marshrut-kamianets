@@ -1,5 +1,5 @@
 // Офлайн-кеш: оболонка застосунку, Leaflet, дані, плитки карти, фото.
-const VERSION = 'kp-v7';
+const VERSION = 'kp-v8';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/i18n.js', 'js/geo.js', 'js/graph.js', 'js/solver.js', 'js/nav.js', 'js/photos.js', 'js/store.js',

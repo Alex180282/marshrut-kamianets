@@ -379,21 +379,37 @@ function renderCard() {
     $('.ph', card).style.backgroundImage = `url("${ph.url}")`;
     $('.attr', card).innerHTML = attribution(ph);
   });
-  // жести
-  let x0 = null, dx = 0;
-  card.addEventListener('pointerdown', (e) => { if (e.target.closest('a')) return; x0 = e.clientX; dx = 0; card.classList.add('dragging'); card.setPointerCapture(e.pointerId); });
+  // жести: свайп вправо – цікаво, вліво – ні; рахується і довгий рух, і короткий швидкий
+  let x0 = null, dx = 0, track = [];
+  const DIST = 80, FLICK_DIST = 30, FLICK_SPEED = 0.45; // пікселі; пікселі за мілісекунду
+  card.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('a') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    x0 = e.clientX; dx = 0; track = [[e.timeStamp, e.clientX]];
+    card.classList.add('dragging'); card.setPointerCapture(e.pointerId);
+  });
   card.addEventListener('pointermove', (e) => {
     if (x0 === null) return; dx = e.clientX - x0;
+    track.push([e.timeStamp, e.clientX]); while (track.length > 2 && e.timeStamp - track[0][0] > 120) track.shift();
     card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-    $('.stamp.yes', card).style.opacity = Math.max(0, dx / 100);
-    $('.stamp.no', card).style.opacity = Math.max(0, -dx / 100);
+    $('.stamp.yes', card).style.opacity = Math.max(0, dx / DIST);
+    $('.stamp.no', card).style.opacity = Math.max(0, -dx / DIST);
   });
-  const end = () => {
+  const end = (e) => {
     if (x0 === null) return; x0 = null; card.classList.remove('dragging');
-    if (dx > 90) decide(true); else if (dx < -90) decide(false);
+    const [t1, p1] = track[0] || [0, 0];
+    const dt = e.timeStamp - t1, v = dt > 0 ? (e.clientX - p1) / dt : 0;
+    const flick = e.type === 'pointerup' && Math.abs(dx) > FLICK_DIST && Math.abs(v) > FLICK_SPEED && Math.sign(v) === Math.sign(dx);
+    if (dx > DIST || (flick && dx > 0)) swiped(true);
+    else if (dx < -DIST || (flick && dx < 0)) swiped(false);
     else { card.style.transform = ''; $$('.stamp', card).forEach((st) => (st.style.opacity = 0)); }
   };
   card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+}
+function swiped(yes) {
+  try { localStorage.setItem('kp.swiped', '1'); } catch {}
+  $('#swipeHint').classList.add('hidden');
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+  decide(yes);
 }
 function decide(yes) {
   const s = deckOrder[deckPos]; if (!s) return;
@@ -715,7 +731,11 @@ function wire() {
     }
   }));
   upd(); updateStartUI();
-  $('#goSwipe').onclick = () => { show('swipe'); buildDeck(); };
+  $('#goSwipe').onclick = () => {
+    let seen = false; try { seen = localStorage.getItem('kp.swiped') === '1'; } catch {}
+    $('#swipeHint').classList.toggle('hidden', seen);
+    show('swipe'); buildDeck();
+  };
   $('#quickPick').onclick = () => { state.sights.forEach((s) => { if (s.level <= 2) state.liked.add(s.id); }); saveSettings(); upd(); goRoute(); };
   $('#goRoute').onclick = goRoute;
   $('#swipeDone').onclick = goRoute;

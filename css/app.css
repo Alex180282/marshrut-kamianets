@@ -63,6 +63,8 @@ textarea { min-height: 90px; resize: vertical; }
 .stamp { position: absolute; top: 16px; padding: 4px 12px; border: 3px solid; border-radius: 8px; font-weight: 800; font-size: 22px; opacity: 0; }
 .stamp.yes { left: 16px; color: var(--ok); }
 .stamp.no { right: 16px; color: var(--no); }
+.swipe-hint { margin: 0 16px; text-align: center; font-size: 13px; color: #8a7562; }
+.swipe-hint.hidden { display: none; }
 .swipe-buttons { display: flex; justify-content: center; gap: 18px; padding: 8px 0 18px; }
 .round { border-radius: 99px; min-width: 64px; height: 64px; font-weight: 700; }
 .round.yes { background: var(--ok); color: #fff; border-color: var(--ok); min-width: 120px; }
