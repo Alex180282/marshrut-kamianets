@@ -23,10 +23,16 @@ const state = {
 
 function stopAll() { try { if (state.audio) { state.audio.pause(); state.audio = null; } } catch { /* ignore */ } stopSpeech(); }
 // ---------- Загальне ----------
-function show(id) {
+// Екрани записуються в історію браузера, тож системна кнопка «Назад» на телефоні веде на попередній екран, а не закриває застосунок.
+let depth = 0;
+function show(id, { replace = false, fromHistory = false } = {}) {
+  const cur = $('.screen.active')?.id;
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   if (id === 'route' && state.routeStale && state.plan) { state.routeStale = false; renderRoute(); }
-  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  if (!fromHistory) {
+    if (replace || !cur || cur === id) history.replaceState({ screen: id, depth }, '', '#' + id);
+    else history.pushState({ screen: id, depth: ++depth }, '', '#' + id);
+  }
   setTimeout(() => Object.values(state.maps).forEach((m) => m.invalidateSize()), 60);
   window.scrollTo(0, 0);
 }
@@ -47,6 +53,25 @@ function modal(html, buttons, cls = '') {
   $('#modal').classList.remove('hidden');
 }
 function closeModal() { $('#modal').classList.add('hidden'); }
+function goBack(fallback = 'home') { if (depth > 0) history.back(); else show(fallback, { replace: true }); }
+function askStop() {
+  modal(`<div class="txt"><h3>${t('stopAsk')}</h3></div>`, [{ text: t('keepWalking'), cls: 'primary' }, { text: t('finish'), cls: 'danger', onClick: finishWalk }]);
+}
+window.addEventListener('popstate', (e) => {
+  const cur = $('.screen.active')?.id || 'home';
+  // відкрита картка чи інше вікно: «Назад» закриває його, а екран лишається
+  if (!$('#modal').classList.contains('hidden')) { closeModal(); history.pushState({ screen: cur, depth }, '', '#' + cur); return; }
+  // під час прогулянки «Назад» не виходить з неї, а питає
+  if (state.nav) { history.pushState({ screen: 'nav', depth }, '', '#nav'); askStop(); return; }
+  const st = e.state || { screen: location.hash.slice(1) || 'home', depth: 0 };
+  depth = st.depth || 0;
+  let id = $('#' + st.screen) ? st.screen : 'home';
+  if (id === 'nav' || (id === 'route' && !state.plan)) id = state.plan ? 'route' : 'home';
+  if (id === 'about') renderAbout();
+  if (id === 'swipe' && !deckOrder.length) buildDeck();
+  show(id, { fromHistory: id === st.screen, replace: id !== st.screen });
+  if (id === 'editor') renderEditor();
+});
 function weightOf(s) { const lw = state.data.levelWeights || { 1: 3, 2: 2, 3: 1 }; return +lw[s.level] || 1; }
 function saveSettings() {
   localStorage.setItem('kp.settings', JSON.stringify({ budget: state.budget, mode: state.mode, universal: state.universal, randomized: state.randomized, startChoice: state.startChoice, liked: [...state.liked], decided: [...state.decided], mapStart: state.mapStart }));
@@ -574,7 +599,7 @@ function finishWalk() {
   $('#finishText').innerHTML = `<p>${t('finishText', { n: nav.visited.length, p: pts, d: fmtDist(nav.demo ? state.plan.legs.slice(0, nav.legIdx + 1).reduce((a, l) => a + l.len, 0) : nav.walked) })}</p>` +
     (nav.visited.length ? `<ol>${nav.visited.map((s) => `<li>${esc(loc(s, 'name'))}</li>`).join('')}</ol>` : '');
   state.nav = null;
-  show('finish');
+  show('finish', { replace: true });
 }
 function runDemo() {
   const nav = state.nav; const STEP = 9;
@@ -693,7 +718,10 @@ function relabel() {
 
 // ---------- Запуск ----------
 function wire() {
-  $$('[data-go]').forEach((b) => (b.onclick = () => { if (b.dataset.go === 'home' && state.nav) return; show(b.dataset.go); }));
+  $$('[data-go]').forEach((b) => (b.onclick = () => {
+    if (b.dataset.go === 'home' && state.nav) return;
+    if (b.classList.contains('back')) goBack(b.dataset.go); else show(b.dataset.go, { replace: b.dataset.go === 'home' });
+  }));
   const upd = () => {
     const km = state.budget / 1000;
     const kmTxt = km.toFixed(2).replace(/0$/, '').replace('.', getLang() === 'en' ? '.' : ',');
@@ -726,7 +754,7 @@ function wire() {
       show('pickStart');
       if (!state.maps.pick) {
         state.maps.pick = makeMap($('#pickMap'));
-        state.maps.pick.on('click', (e) => { state.mapStart = { lat: e.latlng.lat, lon: e.latlng.lng }; saveSettings(); updateStartUI(); show('home'); toast(t('startChosen')); });
+        state.maps.pick.on('click', (e) => { state.mapStart = { lat: e.latlng.lat, lon: e.latlng.lng }; saveSettings(); updateStartUI(); goBack(); toast(t('startChosen')); });
       }
     }
   }));
@@ -769,10 +797,6 @@ function wire() {
   };
   $('#edGraph').onclick = async () => { toast(t('graphLoadingToast')); await loadGraph(true); renderEditor(); toast(state.graph ? t('graphUpdated') : t('graphNotUpdated')); };
   $('#edGraphSave').onclick = () => { if (!state.graph) { toast(t('graphNotYet')); return; } download('graph.json', JSON.stringify(state.graph.raw)); };
-  window.addEventListener('hashchange', () => {
-    const id = location.hash.slice(1);
-    if (id && $('#' + id) && !state.nav) { if (id === 'about') renderAbout(); show(id); if (id === 'editor') renderEditor(); }
-  });
 }
 
 async function init() {
