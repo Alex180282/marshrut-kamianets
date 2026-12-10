@@ -27,6 +27,9 @@ for s in data['sights']:
         s['photo'] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + quote(f) + '?width=900'
         s['photoPage'] = 'https://commons.wikimedia.org/wiki/File:' + quote(f)
         s['photoAuthor'], s['photoLicense'] = ph[1], ph[2]
+    lp = ns.get('LOCAL_PHOTOS', {}).get(s['id'])
+    if lp:
+        s['photo'], s['photoPage'], s['photoAuthor'], s['photoLicense'] = lp[0], '', lp[1], lp[2]
 # Правки після незалежної перевірки (fixes.py) і після вичитки автором (author_review.py):
 # (id, поле, було, стало). Порожнє «було» – повна заміна поля.
 byid = {s['id']: s for s in data['sights']}

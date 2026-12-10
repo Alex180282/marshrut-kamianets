@@ -1,5 +1,5 @@
 // Офлайн-кеш: оболонка застосунку, Leaflet, дані, плитки карти, фото.
-const VERSION = 'kp-v11';
+const VERSION = 'kp-v12';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/i18n.js', 'js/geo.js', 'js/graph.js', 'js/solver.js', 'js/nav.js', 'js/photos.js', 'js/store.js',
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // плитки карти й фото: з кешу, а в фоні оновлюємо
-  if (url.host.endsWith('tile.openstreetmap.org') || url.host === 'upload.wikimedia.org' || url.host === 'thumb.wikimedia.org' || (url.host === 'commons.wikimedia.org' && url.pathname.includes('Special:FilePath'))) {
+  if (url.pathname.includes('/photos/') || url.host.endsWith('tile.openstreetmap.org') || url.host === 'upload.wikimedia.org' || url.host === 'thumb.wikimedia.org' || (url.host === 'commons.wikimedia.org' && url.pathname.includes('Special:FilePath'))) {
     const name = VERSION + '-media';
     e.respondWith(caches.open(name).then(async (c) => {
       const hit = await c.match(req);
