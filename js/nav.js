@@ -98,9 +98,15 @@ export function initSpeech() {
   speechSynthesis.onvoiceschanged = pick;
   return true;
 }
+// Найкращий голос для мови: нейронні голоси Microsoft (Edge), голоси Google, на iPhone – «Лесья» та покращені голоси.
 function voiceFor(lang) {
   const pre = lang.slice(0, 2).toLowerCase();
-  return voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) || voices.find((v) => v.lang.toLowerCase().startsWith(pre)) || null;
+  const norm = (s) => (s || '').toLowerCase().replace('_', '-');
+  const cands = voices.filter((v) => norm(v.lang).startsWith(pre));
+  if (!cands.length) return null;
+  const score = (v) => (/natural|neural/i.test(v.name) ? 6 : 0) + (/online/i.test(v.name) ? 2 : 0) + (/google/i.test(v.name) ? 4 : 0)
+    + (/лесья|lesya/i.test(v.name) ? 4 : 0) + (/premium|enhanced|покращ/i.test(v.name) ? 3 : 0) + (norm(v.lang) === norm(lang) ? 1 : 0);
+  return cands.reduce((a, b) => (score(b) > score(a) ? b : a));
 }
 export function hasVoice() { return !!voiceFor(speechLang()); }
 export function speak(text, { interrupt = false, onend } = {}) {
