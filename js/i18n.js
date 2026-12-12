@@ -4,7 +4,7 @@ const UK = {
   appName: "Маршрут Кам'янцем",
   tagline: 'Пішки Старим містом з аудіогідом',
   timeQ: 'Скільки маєте часу?',
-  t30: '30 хв', t60: '1 год', t120: '2 год', tAny: 'Як вийде',
+  t30: '30 хв', t60: '1 год', t120: '2 год', tAny: 'Як вийде', tAnyShort: 'Як вийде',
   tAnySub: 'зупинитеся будь-коли',
   pickSights: "Обрати пам'ятки",
   trustUs: 'Або одразу маршрут з головних',
@@ -13,7 +13,7 @@ const UK = {
   deckEndTitle: "Головні пам'ятки переглянуто",
   deckEndText: 'Обрано: {k}.',
   deckEndNone: "Ви ще нічого не обрали. Можна переглянути ще раз або подивитися інші пам'ятки.",
-  moreSights: "Ще {n} пам'яток",
+  moreSights: 'Ще {n} {w}',
   planRoute: 'Скласти маршрут',
   restart: 'Переглянути ще раз',
   minFrom: '{m} хв від старту',
@@ -33,6 +33,13 @@ const UK = {
   demoShort: 'Демо',
   histPill: 'Історія міста за 3 хвилини',
   pause: 'Пауза',
+  cancel: 'Скасувати',
+  addNear: 'Додати: {name}',
+  close: 'Закрити',
+  didNotFit: 'Не влізло в цей час: {name}',
+  emptyTitle: "За цей час від старту не дістати жодної пам'ятки",
+  moreTime: 'Більше часу: {t}',
+  startFromHall: 'Почати від Ратуші',
   fullText: 'Весь текст розповіді',
   noneFitsTime: "У цей час не влазить жодна з обраних пам'яток. Оберіть більше часу або ближчі пам'ятки.",
   heroText: "Оберіть, скільки готові пройти, відмітьте цікаві пам'ятки, і застосунок складе найкращу піщу прогулянку.",
@@ -198,7 +205,7 @@ const EN = {
   appName: 'Kamianets Walk',
   tagline: 'Walk the Old Town with an audio guide',
   timeQ: 'How much time do you have?',
-  t30: '30 min', t60: '1 hour', t120: '2 hours', tAny: 'Open-ended',
+  t30: '30 min', t60: '1 hour', t120: '2 hours', tAny: 'Open-ended', tAnyShort: 'Open',
   tAnySub: 'stop any time',
   pickSights: 'Choose sights',
   trustUs: 'Or go straight to the main sights',
@@ -207,7 +214,7 @@ const EN = {
   deckEndTitle: "You've seen the main sights",
   deckEndText: 'Chosen: {k}.',
   deckEndNone: 'Nothing chosen yet. Look through them again or see the other sights.',
-  moreSights: '{n} more sights',
+  moreSights: '{n} more {w}',
   planRoute: 'Plan the route',
   restart: 'Start over',
   minFrom: '{m} min from start',
@@ -227,6 +234,13 @@ const EN = {
   demoShort: 'Demo',
   histPill: "The city's story in 3 minutes",
   pause: 'Pause',
+  cancel: 'Cancel',
+  addNear: 'Add: {name}',
+  close: 'Close',
+  didNotFit: "Didn't fit into this time: {name}",
+  emptyTitle: 'No sight can be reached from the start in this time',
+  moreTime: 'More time: {t}',
+  startFromHall: 'Start at the Town Hall',
   fullText: 'Full story text',
   noneFitsTime: 'None of the chosen sights fits into this time. Choose more time or closer sights.',
   heroText: 'Choose how far you want to walk, mark the sights you like, and the app will plan the best walk on foot.',
@@ -422,6 +436,6 @@ export function fmtNum(x, digits = 2) {
 export function applyI18n(root = document) {
   root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
-  root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
   document.title = t('appName');
 }

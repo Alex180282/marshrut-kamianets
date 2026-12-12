@@ -181,7 +181,8 @@ button.pill { border-radius: 99px; padding: 8px 14px; font-weight: 700; }
 .progress { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .progress .bar { flex: 1; height: 6px; border-radius: 99px; background: #e9e0d3; overflow: hidden; }
 .progress .bar i { display: block; height: 100%; width: 0; background: var(--brick2); transition: width .25s; }
-.card .ph { height: 62%; }
+.card .ph { height: auto; flex: 1 1 0; min-height: 120px; }
+.card .body { flex: none; max-height: 62%; overflow: auto; }
 .card .lvl { position: absolute; left: 10px; top: 10px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.92); color: var(--brick); }
 .card .lvl.l1 { background: var(--brick); color: #fff; }
 .card .body { padding: 12px 16px 10px; }
@@ -209,7 +210,7 @@ button.pill { border-radius: 99px; padding: 8px 14px; font-weight: 700; }
 .sumline .dropped { font-size: 13px; color: var(--no); margin-top: 2px; }
 .chips { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .seg.mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.seg.mini button { padding: 8px 4px; font-size: 14px; border-radius: 10px; }
+.seg.mini button { padding: 8px 4px; font-size: 14px; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg.mini button.on { background: var(--brick); color: #fff; border-color: var(--brick); }
 .chiprow { display: flex; gap: 8px; }
 .chip { flex: 1; font-size: 14px; padding: 8px 10px; border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -239,3 +240,6 @@ button.pill { border-radius: 99px; padding: 8px 14px; font-weight: 700; }
 .histpill { display: flex; gap: 6px; padding: 8px 10px; background: #fbf1e8; border-bottom: 1px solid var(--line); }
 .histpill .hp-play { flex: 1; text-align: left; border-color: var(--brick2); color: var(--brick); font-weight: 600; }
 .histpill .hp-x { width: 42px; padding: 0; color: var(--muted); }
+
+.deck { min-height: 300px; }
+@media (max-height: 620px) { .round { width: 58px; height: 58px; } .round.yes { width: 64px; height: 64px; } .swipe-buttons { padding: 4px 0 10px; } .card h3 { font-size: 20px; } }
