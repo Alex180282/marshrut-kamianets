@@ -19,44 +19,22 @@
 <body>
 
 <section id="home" class="screen">
-  <header class="hero">
+  <header class="hero" id="hero">
     <div class="lang" id="langSeg"><button data-lang="uk">UA</button><button data-lang="en">EN</button></div>
-    <h1 data-i18n="appName">Маршрут Кам'янцем</h1>
-    <p data-i18n="heroText"></p>
+    <div class="hero-text">
+      <h1 data-i18n="appName">Маршрут Кам'янцем</h1>
+      <p data-i18n="tagline"></p>
+    </div>
+    <span class="hero-attr" id="heroAttr"></span>
   </header>
-  <div class="panel">
-    <div class="seg" id="knowSeg">
-      <button data-know="1" data-i18n="distanceKnown"></button>
-      <button data-know="0" data-i18n="distanceUnknown"></button>
-    </div>
-    <label class="row-label" for="budget"><span id="budgetTitle"></span> <b id="budgetLabel"></b></label>
-    <input id="budget" type="range" min="500" max="6000" step="250" value="2500">
-
-    <div class="row-label" data-i18n="howFinish"></div>
-    <div class="seg" id="modeSeg">
-      <button data-mode="closed" data-i18n="finishStart"></button>
-      <button data-mode="open" data-i18n="finishAnywhere"></button>
-    </div>
-    <label class="check" id="randomRow"><input type="checkbox" id="randomBox"> <span data-i18n="randomScale"></span></label>
-    <p class="hint" id="modeHint"></p>
-
-    <div class="row-label" data-i18n="whereStart"></div>
-    <div class="seg" id="startSeg">
-      <button data-start="default" data-i18n="startDefault"></button>
-      <button data-start="gps" data-i18n="startGps"></button>
-      <button data-start="map" data-i18n="startMap"></button>
-    </div>
-    <p class="hint" id="startHint"></p>
+  <div class="home-body">
+    <h2 class="q" data-i18n="timeQ"></h2>
+    <div class="time-grid" id="timeGrid"></div>
+    <button class="primary big" id="goSwipe" data-i18n="pickSights"></button>
+    <button class="linkbtn" id="quickPick"></button>
+    <p class="foot"><a href="#about" id="openAbout" data-i18n="aboutLink"></a></p>
   </div>
-  <div class="actions">
-    <button class="primary" id="goSwipe" data-i18n="browse"></button>
-    <button id="quickPick" data-i18n="quick"></button>
-    <button id="goRoute" class="ghost"></button>
-  </div>
-  <p class="status" id="graphStatus" data-i18n="graphLoading"></p>
-  <p class="foot"><a href="#editor" id="openEditor" data-i18n="editorLink"></a> · <a href="#about" id="openAbout" data-i18n="aboutLink"></a></p>
 </section>
-
 <section id="pickStart" class="screen">
   <div class="topbar"><button class="back" data-go="home" data-i18n="back"></button><span data-i18n="tapStart"></span></div>
   <div id="pickMap" class="map full"></div>
@@ -64,35 +42,48 @@
 
 <section id="swipe" class="screen">
   <div class="topbar">
-    <button class="back" data-go="home" data-i18n="back"></button>
-    <span id="swipeProgress"></span>
-    <button id="swipeDone" class="primary small" data-i18n="done"></button>
+    <button class="back icon" data-go="home" data-i18n-title="back" aria-label="Назад">&#8592;</button>
+    <div class="progress"><div class="bar"><i id="swipeBar"></i></div><span id="swipeProgress"></span></div>
+    <button id="swipeDone" class="primary pill hidden"></button>
   </div>
   <div class="deck" id="deck"></div>
   <p class="swipe-hint" id="swipeHint" data-i18n="swipeHint"></p>
   <div class="swipe-buttons">
-    <button id="btnUndo" class="round" data-i18n-title="undo">↶</button>
-    <button id="btnNo" class="round no" data-i18n="no"></button>
-    <button id="btnYes" class="round yes" data-i18n="yes"></button>
+    <button id="btnUndo" class="round small-round" data-i18n-title="undo" aria-label="undo">&#8630;</button>
+    <button id="btnNo" class="round no" data-i18n-title="no" aria-label="no">&#10005;</button>
+    <button id="btnYes" class="round yes" data-i18n-title="yes" aria-label="yes">&#10003;</button>
   </div>
 </section>
-
 <section id="route" class="screen">
-  <div class="topbar"><button class="back" data-go="home" data-i18n="back"></button><span data-i18n="yourRoute"></span></div>
-  <div id="routeMap" class="map half"></div>
-  <div class="panel scroll">
-    <div id="routeSummary"></div>
-    <details class="math"><summary data-i18n="howComputed"></summary><div id="routeMath"></div></details>
+  <div class="topbar"><button class="back icon" data-go="home" data-i18n-title="back" aria-label="Назад">&#8592;</button><span data-i18n="yourRoute"></span></div>
+  <div id="routeMap" class="map route-map"></div>
+  <div class="sheet">
+    <div id="routeSummary" class="sumline"></div>
+    <div class="chips" id="routeChips">
+      <div class="seg mini" id="routeTime"></div>
+      <div class="chiprow">
+        <button class="chip" id="startChip"></button>
+        <button class="chip" id="loopChip"></button>
+      </div>
+    </div>
+    <div id="nearBox" class="near hidden">
+      <h3 data-i18n="nearTitle"></h3>
+      <div class="near-row" id="nearRow"></div>
+    </div>
     <ol id="routeList" class="stops"></ol>
+    <details class="math"><summary data-i18n="howComputed"></summary>
+      <div id="routeMath"></div>
+      <label class="check" id="randomRow"><input type="checkbox" id="randomBox"> <span data-i18n="randomScale"></span></label>
+    </details>
   </div>
   <div class="actions sticky">
     <button class="primary" id="startWalk" data-i18n="startWalk"></button>
-    <button id="startDemo" data-i18n="demo"></button>
+    <button id="startDemo" class="ghost narrow" data-i18n="demoShort"></button>
   </div>
 </section>
-
 <section id="nav" class="screen">
   <div class="banner" id="navBanner" data-i18n="lookingForYou"></div>
+  <div class="histpill hidden" id="histPill"><button id="histPlay" class="hp-play"></button><button id="histClose" class="hp-x" aria-label="close">&#10005;</button></div>
   <div id="navMap" class="map full"></div>
   <div class="navcard">
     <div class="navnext"><span id="navTargetName"></span><b id="navTargetDist"></b></div>
@@ -132,7 +123,10 @@
 
 <section id="about" class="screen">
   <div class="topbar"><button class="back" data-go="home" data-i18n="back"></button><span data-i18n="aboutTitle"></span></div>
-  <div class="panel scroll prose" id="aboutText"></div>
+  <div class="panel scroll prose"><div id="aboutText"></div>
+    <p class="status" id="graphStatus" data-i18n="graphLoading"></p>
+    <p class="foot"><a href="#editor" id="openEditor" data-i18n="editorLink"></a></p>
+  </div>
 </section>
 
 <div id="modal" class="modal hidden">

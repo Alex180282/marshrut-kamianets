@@ -15,11 +15,34 @@ const WALK_KMH = 4;
 
 const state = {
   data: null, sights: [], byId: new Map(),
-  liked: new Set(), decided: new Set(), budget: 2500, mode: 'closed', universal: false, randomized: false, startChoice: 'default',
+  liked: new Set(), decided: new Set(), budget: 3000, timeKey: '60', mode: 'closed', universal: false, randomized: false, startChoice: 'default',
   gpsPos: null, mapStart: null,
   graph: null, snaps: new Map(), dij: new Map(),
   plan: null, nav: null, maps: {},
 };
+
+// Час прогулянки замість кілометрів: 4 км/год ходьби й близько чверті часу на зупинки біля пам'яток
+const TIMES = [
+  { key: '30', budget: 1500 }, { key: '60', budget: 3000 }, { key: '120', budget: 6000 },
+  { key: 'any', budget: 6000, universal: true },
+];
+function setTime(key) {
+  const o = TIMES.find((x) => x.key === key) || TIMES[1];
+  state.timeKey = o.key; state.budget = o.budget; state.universal = !!o.universal;
+  saveSettings();
+}
+const timeName = (o) => t({ 30: 't30', 60: 't60', 120: 't120', any: 'tAny' }[o.key]);
+function renderTimes(box, compact, onPick) {
+  box.innerHTML = TIMES.map((o) => `<button data-time="${o.key}" class="${o.key === state.timeKey ? 'on' : ''}"><b>${esc(timeName(o))}</b>${compact ? '' : `<small>${esc(o.universal ? t('tAnySub') : '≈ ' + fmtDist(o.budget))}</small>`}</button>`).join('');
+  $$('button', box).forEach((b) => (b.onclick = () => { if (b.dataset.time === state.timeKey) return; setTime(b.dataset.time); renderTimes(box, compact, onPick); onPick && onPick(); }));
+}
+function sightsWord(n) {
+  if (getLang() === 'en') return n === 1 ? t('sights1') : t('sights5');
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return t('sights1');
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return t('sights2');
+  return t('sights5');
+}
 
 function stopAll() { try { if (state.audio) { state.audio.pause(); state.audio = null; } } catch { /* ignore */ } stopSpeech(); }
 // ---------- Загальне ----------
@@ -28,7 +51,10 @@ let depth = 0;
 function show(id, { replace = false, fromHistory = false } = {}) {
   const cur = $('.screen.active')?.id;
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
-  if (id === 'route' && state.routeStale && state.plan) { state.routeStale = false; renderRoute(); }
+  if (id === 'route' && state.plan && (state.needReplan || state.routeStale)) {
+    if (state.needReplan) { state.needReplan = false; computePlan(); }
+    state.routeStale = false; renderRoute();
+  }
   if (!fromHistory) {
     if (replace || !cur || cur === id) history.replaceState({ screen: id, depth }, '', '#' + id);
     else history.pushState({ screen: id, depth: ++depth }, '', '#' + id);
@@ -74,7 +100,7 @@ window.addEventListener('popstate', (e) => {
 });
 function weightOf(s) { const lw = state.data.levelWeights || { 1: 3, 2: 2, 3: 1 }; return +lw[s.level] || 1; }
 function saveSettings() {
-  localStorage.setItem('kp.settings', JSON.stringify({ budget: state.budget, mode: state.mode, universal: state.universal, randomized: state.randomized, startChoice: state.startChoice, liked: [...state.liked], decided: [...state.decided], mapStart: state.mapStart }));
+  localStorage.setItem('kp.settings', JSON.stringify({ timeKey: state.timeKey, budget: state.budget, mode: state.mode, universal: state.universal, randomized: state.randomized, startChoice: state.startChoice, liked: [...state.liked], decided: [...state.decided], mapStart: state.mapStart }));
 }
 function loadSettings() {
   try {
@@ -88,6 +114,10 @@ function loadSettings() {
     if (s.liked) state.liked = new Set(s.liked);
     if (s.decided) state.decided = new Set(s.decided);
     if (s.mapStart) state.mapStart = s.mapStart;
+    // старі налаштування в кілометрах переводимо в найближчий варіант часу
+    const key = s.timeKey || (state.universal ? 'any' : TIMES.filter((o) => !o.universal).reduce((a, o) => (Math.abs(o.budget - state.budget) < Math.abs(a.budget - state.budget) ? o : a)).key);
+    const o = TIMES.find((x) => x.key === key) || TIMES[1];
+    state.timeKey = o.key; state.budget = o.budget; state.universal = !!o.universal;
   } catch { /* перший запуск */ }
 }
 function refreshSights() {
@@ -111,20 +141,17 @@ function getStart() {
   return { lat: d.lat, lon: d.lon, name: t('startDefault') };
 }
 function updateStartUI() {
-  $$('#startSeg button').forEach((b) => b.classList.toggle('on', b.dataset.start === state.startChoice));
-  const s = getStart();
-  let hint = t('startIs', { name: s.name });
-  if (state.startChoice === 'gps' && !state.gpsPos) hint = t('waitGps');
-  $('#startHint').textContent = hint;
+  const c = $('#startChip');
+  if (c) c.textContent = state.startChoice === 'gps' && !state.gpsPos ? t('waitGps') : t('startChip', { name: getStart().name });
 }
-function requestGPS() {
-  if (!navigator.geolocation) { toast(t('noGeo')); return; }
+function requestGPS(done) {
+  if (!navigator.geolocation) { toast(t('noGeo')); state.startChoice = 'default'; updateStartUI(); return; }
   navigator.geolocation.getCurrentPosition((p) => {
     state.gpsPos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
     const d0 = haversine(state.gpsPos.lat, state.gpsPos.lon, 48.6755, 26.5727);
     if (d0 > 8000) toast(t('farAway'), 4000);
-    updateStartUI();
-  }, () => { toast(t('gpsFail')); state.startChoice = 'default'; updateStartUI(); }, { enableHighAccuracy: true, timeout: 15000 });
+    updateStartUI(); done && done();
+  }, () => { toast(t('gpsFail')); state.startChoice = 'default'; saveSettings(); updateStartUI(); done && done(); }, { enableHighAccuracy: true, timeout: 15000 });
 }
 
 // ---------- Граф вулиць ----------
@@ -151,7 +178,7 @@ async function loadGraph(force = false) {
       raw = await fetchOverpass(bboxOf(pts), (m) => { st.textContent = m; });
       await cacheSet('graph', raw);
     } catch (e) {
-      state.graphStatus = 'graphFail'; st.textContent = t('graphFail');
+      state.graphStatus = 'graphFail'; st.textContent = t('graphFail'); toast(t('graphFail'), 5000);
       state.graph = null; return;
     }
   }
@@ -302,8 +329,10 @@ function renderRoute() {
   const bounds = [];
   const inRoute = new Set(p.order);
   // обрані пам'ятки, що не ввійшли в маршрут, – блідо
+  let dropped = 0;
   p.points.forEach((pt, i) => {
     if (i === 0 || pt.isCut || inRoute.has(i)) return;
+    dropped++;
     L.marker([pt.lat, pt.lon], { icon: numIcon('·', 'dim') }).bindTooltip(t('notFit', { name: loc(pt.sight, 'name') })).addTo(layer);
   });
   for (const leg of p.legs) { L.polyline(leg.path, { color: '#a4562a', weight: 5, opacity: .85 }).addTo(layer); bounds.push(...leg.path); }
@@ -318,13 +347,23 @@ function renderRoute() {
   m.invalidateSize(false); // контейнер міг змінити розмір, поки екран був прихований
   if (bounds.length) m.fitBounds(bounds, { padding: [24, 24], animate: false }); else m.setView([p.points[0].lat, p.points[0].lon], 15);
 
+  // одним рядком: скільки, як далеко, скільки часу
   const mins = Math.round((p.total / 1000) / WALK_KMH * 60);
   const nSights = seen.size;
   const upTo = p.phases ? t('sumUpTo') + ' ' : '';
   $('#routeSummary').innerHTML = nSights
-    ? `<div class="sum"><div><b>${nSights}</b>${t('sumSights')}</div><div><b>${upTo}${fmtDist(p.total)}</b>${t('sumWalk')}</div><div><b>${t('sumMin', { m: mins })}</b>${t('sumMinSub')}</div><div><b>${p.value}</b>${t('sumPoints', { ub: p.ub })}</div></div>`
-    : `<p>${t('noneFits', { d: fmtDist(state.budget) })}</p>`;
+    ? `<b>${nSights}</b> ${sightsWord(nSights)} · <b>${upTo}${fmtDist(p.total)}</b> · ${t('sumMin', { m: mins })}${dropped ? `<div class="dropped">${t('notFitLine', { n: dropped })}</div>` : ''}`
+    : `<p>${t('noneFitsTime')}</p>`;
+  // час, старт і повернення змінюються тут же, одним дотиком
+  renderTimes($('#routeTime'), true, replan);
+  updateStartUI();
+  $('#loopChip').textContent = state.mode === 'open' ? t('loopNo') : t('loopYes');
+  $('#loopChip').classList.toggle('on', state.mode !== 'open');
+  renderNear(p);
   $('#routeMath').innerHTML = routeMathHtml(p);
+  $('#randomRow').classList.toggle('hidden', !state.universal);
+  $('#randomBox').checked = state.randomized;
+
   const list = $('#routeList'); list.innerHTML = '';
   const seen2 = new Set(); let acc = 0; let phase = 0;
   if (p.phases && p.phases.length > 1) {
@@ -346,10 +385,11 @@ function renderRoute() {
       list.appendChild(sep);
     }
     if (pt.sight && !seen2.has(leg.to)) {
-      seen2.add(leg.to); li.value = seen2.size;
-      li.innerHTML = `<b>${esc(loc(pt.sight, 'name'))}</b> <span class="badge ${pt.sight.level === 1 ? 'l1' : ''}">${LEVEL(pt.sight.level)}</span><div class="meta">${t('fromStart', { d: fmtDist(acc) })}</div>`;
+      seen2.add(leg.to);
+      li.innerHTML = `<span class="no">${seen2.size}</span><div class="st"><b>${esc(loc(pt.sight, 'name'))}</b><div class="meta">${t('fromStart', { d: fmtDist(acc) })}</div></div><button class="x" data-id="${pt.sight.id}" title="${esc(t('removeStop'))}" aria-label="${esc(t('removeStop'))}">&#10005;</button>`;
     } else if (leg.to === 0) {
-      li.innerHTML = `<b>${t('backToStart')}</b><div class="meta">${fmtDist(acc)}</div>`; li.style.listStyle = 'none';
+      li.className = 'ret';
+      li.innerHTML = `<span class="no">S</span><div class="st"><b>${t('backToStart')}</b><div class="meta">${fmtDist(acc)}</div></div>`;
       list.appendChild(li);
       phase++;
       if (p.phases && phase < p.phases.length) {
@@ -361,12 +401,66 @@ function renderRoute() {
     } else continue;
     list.appendChild(li);
   }
+  $$('#routeList .x').forEach((b) => (b.onclick = () => {
+    const s = state.byId.get(+b.dataset.id); state.liked.delete(s.id); saveSettings();
+    toast(t('removed', { name: loc(s, 'name') })); replan();
+  }));
   $('#startWalk').disabled = $('#startDemo').disabled = !nSights;
+}
+
+// Пам'ятки біля вже побудованого маршруту, які ще влазять у вибраний час: оцінка найдешевшої вставки
+function nearCandidates(p) {
+  const pts = p.stops.map((i) => p.points[i]);
+  if (pts.length < 2) pts.push(p.points[0]);
+  const remain = state.budget - p.total; if (remain < 40) return [];
+  const est = (a, b) => haversine(a.lat, a.lon, b.lat, b.lon) * DETOUR;
+  const out = [];
+  for (const s of state.sights) {
+    if (state.liked.has(s.id)) continue;
+    let best = Infinity;
+    for (let i = 1; i < pts.length; i++) { const ex = est(pts[i - 1], s) + est(s, pts[i]) - est(pts[i - 1], pts[i]); if (ex < best) best = ex; }
+    if (state.mode === 'open') best = Math.min(best, est(pts[pts.length - 1], s));
+    if (best <= remain) out.push({ s, extra: best, score: weightOf(s) / Math.max(best, 60) });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 8);
+}
+function renderNear(p) {
+  const list = nearCandidates(p);
+  $('#nearBox').classList.toggle('hidden', !list.length);
+  const row = $('#nearRow'); row.innerHTML = '';
+  for (const c of list) {
+    const b = document.createElement('button'); b.className = 'near-card';
+    b.innerHTML = `<span class="nph"></span><span class="nname">${esc(loc(c.s, 'name'))}</span><span class="nplus">${t('plusMin', { m: Math.max(1, Math.round(c.extra / 1000 / WALK_KMH * 60)) })}</span>`;
+    b.onclick = () => { state.liked.add(c.s.id); state.decided.add(c.s.id); saveSettings(); toast(t('added', { name: loc(c.s, 'name') })); replan(); };
+    row.appendChild(b);
+    findPhoto(c.s).then((ph) => { if (ph && b.isConnected) $('.nph', b).style.backgroundImage = `url("${ph.url}")`; });
+  }
+}
+function replan() {
+  if (!state.liked.size) { show('home', { replace: true }); return; }
+  $('#routeSummary').textContent = t('computing');
+  setTimeout(() => { computePlan(); renderRoute(); if (state.updHome) state.updHome(); }, 20);
+}
+function chooseStart() {
+  const pick = (c) => () => {
+    state.startChoice = c; saveSettings(); updateStartUI();
+    if (c === 'default') replan();
+    if (c === 'gps') requestGPS(replan);
+    if (c === 'map') {
+      show('pickStart');
+      if (!state.maps.pick) {
+        state.maps.pick = makeMap($('#pickMap'));
+        state.maps.pick.on('click', (e) => { state.mapStart = { lat: e.latlng.lat, lon: e.latlng.lng }; saveSettings(); updateStartUI(); state.needReplan = true; goBack('route'); toast(t('startChosen')); });
+      }
+    }
+  };
+  modal(`<div class="txt"><h3>${t('whereStart')}</h3></div>`, ['default', 'gps', 'map'].map((c) => ({
+    text: t({ default: 'startDefault', gps: 'startGps', map: 'startMap' }[c]), cls: state.startChoice === c ? 'primary' : '', onClick: pick(c),
+  })));
 }
 
 async function goRoute() {
   if (!state.liked.size) { toast(t('needOne')); return; }
-  if (state.startChoice === 'gps' && !state.gpsPos) { toast(t('noGpsYet')); }
   $('#routeSummary').textContent = t('computing');
   show('route');
   await new Promise((r) => setTimeout(r, 30));
@@ -375,30 +469,53 @@ async function goRoute() {
 }
 
 // ---------- Картки ----------
-let deckOrder = [], deckPos = 0;
-function buildDeck() {
-  const s0 = getStart();
-  const undecided = state.sights.filter((s) => !state.decided.has(s.id));
-  const pool = undecided.length ? undecided : state.sights;
-  if (!undecided.length) state.decided.clear();
-  deckOrder = pool.slice().sort((a, b) => a.level - b.level || haversine(s0.lat, s0.lon, a.lat, a.lon) - haversine(s0.lat, s0.lon, b.lat, b.lon));
+// Спершу лише головні й варті уваги пам'ятки, до яких можна дійти за вибраний час; решта – окремою колодою
+let deckOrder = [], deckPos = 0, deckExtra = false;
+const airDist = (s) => { const s0 = getStart(); return haversine(s0.lat, s0.lon, s.lat, s.lon) * DETOUR; };
+const fitsTime = (s) => (state.mode === 'open' ? 1 : 2) * airDist(s) <= state.budget;
+const deckPool = (extra) => state.sights.filter((s) => (extra ? s.level >= 3 : s.level <= 2) && fitsTime(s));
+function buildDeck(extra = false) {
+  deckExtra = extra;
+  let pool = deckPool(extra);
+  const undecided = pool.filter((s) => !state.decided.has(s.id));
+  if (undecided.length) pool = undecided; else pool.forEach((s) => state.decided.delete(s.id));
+  deckOrder = pool.sort((a, b) => a.level - b.level || airDist(a) - airDist(b));
   deckPos = 0; renderCard();
+}
+function updSwipeTop() {
+  const n = deckOrder.length;
+  $('#swipeProgress').textContent = n ? `${Math.min(deckPos + 1, n)} / ${n}` : '';
+  $('#swipeBar').style.width = (n ? Math.min(1, deckPos / n) * 100 : 0) + '%';
+  const k = state.liked.size, b = $('#swipeDone');
+  b.textContent = t('routeBtn', { n: k }); b.classList.toggle('hidden', !k);
 }
 function renderCard() {
   const deck = $('#deck'); deck.innerHTML = '';
-  $('#swipeProgress').textContent = t('progress', { i: Math.min(deckPos + 1, deckOrder.length), n: deckOrder.length, k: state.liked.size });
+  updSwipeTop();
   const s = deckOrder[deckPos];
+  $('.swipe-buttons').classList.toggle('invisible', !s);
   if (!s) {
-    deck.innerHTML = `<div class="card"><div class="body"><h3>${t('allSeen')}</h3><p>${t('allSeenHint')}</p></div></div>`;
+    $('#swipeHint').classList.add('hidden');
+    const rest = deckExtra ? [] : deckPool(true).filter((x) => !state.decided.has(x.id));
+    const k = state.liked.size;
+    deck.innerHTML = `<div class="card end"><div class="body"><h3>${t(deckExtra ? 'allSeen' : 'deckEndTitle')}</h3><p>${k ? t('deckEndText', { k }) : t('deckEndNone')}</p><div class="end-actions">`
+      + (k ? `<button class="primary big" id="endPlan">${t('planRoute')}</button>` : '')
+      + (rest.length ? `<button id="endMore">${t('moreSights', { n: rest.length })}</button>` : '')
+      + `<button class="linkbtn" id="endRestart">${t('restart')}</button></div></div></div>`;
+    if (k) $('#endPlan').onclick = goRoute;
+    if (rest.length) $('#endMore').onclick = () => buildDeck(true);
+    $('#endRestart').onclick = () => { deckPool(deckExtra).forEach((x) => state.decided.delete(x.id)); buildDeck(deckExtra); };
     return;
   }
-  const s0 = getStart();
+  const mins = Math.round(airDist(s) / 1000 / WALK_KMH * 60);
   const card = document.createElement('div');
   card.className = 'card';
-  card.innerHTML = `<div class="ph"><span class="attr"></span></div><span class="stamp yes">${t('stampYes')}</span><span class="stamp no">${t('stampNo')}</span>
-    <div class="body"><h3>${esc(loc(s, 'name'))}</h3><span class="badge ${s.level === 1 ? 'l1' : ''}">${LEVEL(s.level)}</span>
-    <span class="badge">${t('fromStartAir', { d: fmtDist(haversine(s0.lat, s0.lon, s.lat, s.lon)) })}</span><p>${esc(loc(s, 'description'))}</p></div>`;
+  card.innerHTML = `<div class="ph"><span class="lvl ${s.level === 1 ? 'l1' : ''}">${LEVEL(s.level)}</span><span class="attr"></span></div><span class="stamp yes">${t('stampYes')}</span><span class="stamp no">${t('stampNo')}</span>
+    <div class="body"><h3>${esc(loc(s, 'name'))}</h3><div class="meta">${mins < 1 ? t('nearStart') : t('minFrom', { m: mins })}</div><p class="desc clamp">${esc(loc(s, 'description'))}</p><button class="linkbtn more hidden">${t('more')}</button></div>`;
   deck.appendChild(card);
+  const desc = $('.desc', card), more = $('.more', card);
+  if (desc.scrollHeight > desc.clientHeight + 2) more.classList.remove('hidden');
+  more.onclick = () => { const open = desc.classList.toggle('clamp'); more.textContent = open ? t('more') : t('less'); };
   findPhoto(s).then((ph) => {
     if (!ph || !card.isConnected) return;
     $('.ph', card).style.backgroundImage = `url("${ph.url}")`;
@@ -408,7 +525,7 @@ function renderCard() {
   let x0 = null, dx = 0, track = [];
   const DIST = 80, FLICK_DIST = 30, FLICK_SPEED = 0.45; // пікселі; пікселі за мілісекунду
   card.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('a') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest('a, button') || (e.pointerType === 'mouse' && e.button !== 0)) return;
     x0 = e.clientX; dx = 0; track = [[e.timeStamp, e.clientX]];
     card.classList.add('dragging'); card.setPointerCapture(e.pointerId);
   });
@@ -476,14 +593,13 @@ function startWalk(demo) {
     beginLeg();
     startTracking(demo);
   };
-  // перед першою прогулянкою коротка історія міста, яку можна послухати або пропустити; далі вона є на сторінці «Про застосунок»
-  let seen = null;
-  try { seen = localStorage.getItem('kp.histSeen'); localStorage.setItem('kp.histSeen', '1'); } catch { /* немає сховища */ }
-  if (seen) { go(); return; }
-  modal(`<div class="txt"><h3>${t('histTitle')}</h3>${t('history').map((x) => `<p>${esc(x)}</p>`).join('')}</div>`, [
-    { text: t('histListen'), keep: true, onClick: () => speak(t('history').join(' '), { interrupt: true }) },
-    { text: t('histGo'), cls: 'primary', onClick: go },
-  ]);
+  // історія міста не загороджує старт: невелика картка, яку можна послухати або закрити
+  let heard = null;
+  try { heard = localStorage.getItem('kp.histSeen'); } catch { /* немає сховища */ }
+  state.histOn = false;
+  $('#histPlay').textContent = '\u25B6 ' + t('histPill');
+  $('#histPill').classList.toggle('hidden', !!heard);
+  go();
 }
 // стеження за GPS (або демо) вмикаємо лише тоді, коли перший відрізок уже побудовано
 function startTracking(demo) {
@@ -557,11 +673,16 @@ function arrive() {
     const name = loc(s, 'name');
     const body = loc(s, 'audioText') || loc(s, 'description');
     const text = `${name}. ${body}`;
-    modal(`<div class="ph"><span class="attr"></span></div><div class="txt"><h3>${esc(name)}</h3><span class="badge ${s.level === 1 ? 'l1' : ''}">${LEVEL(s.level)}</span><p>${esc(body)}</p></div>`, [
-      { text: t('listen'), keep: true, onClick: () => speak(text, { interrupt: true }) },
-      { text: t('stop'), keep: true, onClick: () => stopAll() },
+    // на екрані короткий опис, повна розповідь звучить; за бажанням її можна розгорнути
+    const short = loc(s, 'description');
+    modal(`<div class="ph"><span class="attr"></span></div><div class="txt"><h3>${esc(name)}</h3><span class="badge ${s.level === 1 ? 'l1' : ''}">${LEVEL(s.level)}</span><p class="arr-text">${esc(short && short.length < body.length ? short : body)}</p>${short && short.length < body.length ? `<button class="linkbtn arr-more">${t('fullText')}</button>` : ''}</div>`, [
+      { text: t('pause'), keep: true },
       { text: nav.legIdx + 1 < state.plan.legs.length ? t('next') : t('finish'), cls: 'primary', onClick: () => { stopAll(); nextLeg(); } },
     ]);
+    const fm = $('#modalBody .arr-more');
+    if (fm) fm.onclick = () => { $('#modalBody .arr-text').textContent = body; fm.remove(); };
+    const tg = $('#modalActions button'); let on = true;
+    tg.onclick = () => { if (on) { stopAll(); tg.textContent = t('listen'); } else { speak(text, { interrupt: true }); tg.textContent = t('pause'); } on = !on; };
     findPhoto(s).then((ph) => { if (!ph) return; const box = $('#modalBody .ph'); if (box) { box.style.backgroundImage = `url("${ph.url}")`; $('.attr', box).innerHTML = attribution(ph); } });
     const file = getLang() === 'en' ? s.audio_en : s.audio;
     if (file) { try { const a = new Audio(file); state.audio = a; const pr = a.play(); if (pr && pr.catch) pr.catch(() => speak(text, { interrupt: true })); } catch { speak(text, { interrupt: true }); } } else speak(text, { interrupt: true });
@@ -711,6 +832,7 @@ function relabel() {
   $('#graphStatus').textContent = graphStatusText();
   renderAbout();
   if ($('#swipe').classList.contains('active')) renderCard();
+  $('#histPlay').textContent = state.histOn ? '\u275A\u275A ' + t('pause') : '\u25B6 ' + t('histPill');
   if (state.plan) state.routeStale = true;
   if ($('#route').classList.contains('active') && state.plan) { renderRoute(); state.routeStale = false; }
   if ($('#editor').classList.contains('active')) renderEditor();
@@ -723,49 +845,32 @@ function wire() {
     if (b.classList.contains('back')) goBack(b.dataset.go); else show(b.dataset.go, { replace: b.dataset.go === 'home' });
   }));
   const upd = () => {
-    const km = state.budget / 1000;
-    const kmTxt = km.toFixed(2).replace(/0$/, '').replace('.', getLang() === 'en' ? '.' : ',');
-    $('#budgetTitle').textContent = state.universal ? t('atMost') : t('howFar');
-    $('#budgetLabel').textContent = `${kmTxt} ${t('unitKm')} · ${t('walkMin', { m: Math.round(km / WALK_KMH * 60) })}`;
-    $$('#knowSeg button').forEach((b) => b.classList.toggle('on', (b.dataset.know === '0') === state.universal));
-    $$('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
-    $('#randomRow').classList.toggle('hidden', !state.universal);
-    $('#randomBox').checked = state.randomized;
-    const closed = state.mode !== 'open';
-    let hint;
-    if (!state.universal) hint = closed ? t('hintClosed') : t('hintOpen');
-    else if (state.randomized) hint = closed ? t('hintUniRandomClosed') : t('hintUniRandomOpen');
-    else hint = closed ? t('hintUniClosed') : t('hintUniOpen');
-    $('#modeHint').textContent = hint;
-    $('#goRoute').textContent = t('fromChosen', { n: state.liked.size });
+    renderTimes($('#timeGrid'), false, () => { state.decided.clear(); upd(); });
+    $('#quickPick').textContent = state.liked.size ? t('myRoute', { n: state.liked.size }) : t('trustUs');
     $$('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.lang === getLang()));
   };
   state.updHome = upd;
-  $('#budget').value = state.budget;
-  $('#budget').oninput = (e) => { state.budget = +e.target.value; upd(); saveSettings(); };
-  $$('#modeSeg button').forEach((b) => (b.onclick = () => { state.mode = b.dataset.mode; upd(); saveSettings(); }));
-  $$('#knowSeg button').forEach((b) => (b.onclick = () => { state.universal = b.dataset.know === '0'; upd(); saveSettings(); }));
-  $('#randomBox').onchange = (e) => { state.randomized = e.target.checked; state.omega = undefined; upd(); saveSettings(); };
   $$('#langSeg button').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); relabel(); }));
-  $$('#startSeg button').forEach((b) => (b.onclick = () => {
-    state.startChoice = b.dataset.start; saveSettings(); updateStartUI();
-    if (state.startChoice === 'gps') requestGPS();
-    if (state.startChoice === 'map') {
-      show('pickStart');
-      if (!state.maps.pick) {
-        state.maps.pick = makeMap($('#pickMap'));
-        state.maps.pick.on('click', (e) => { state.mapStart = { lat: e.latlng.lat, lon: e.latlng.lng }; saveSettings(); updateStartUI(); goBack(); toast(t('startChosen')); });
-      }
-    }
-  }));
-  upd(); updateStartUI();
+  upd();
   $('#goSwipe').onclick = () => {
     let seen = false; try { seen = localStorage.getItem('kp.swiped') === '1'; } catch {}
     $('#swipeHint').classList.toggle('hidden', seen);
     show('swipe'); buildDeck();
   };
-  $('#quickPick').onclick = () => { state.sights.forEach((s) => { if (s.level <= 2) state.liked.add(s.id); }); saveSettings(); upd(); goRoute(); };
-  $('#goRoute').onclick = goRoute;
+  // «Довіритися»: головні й варті уваги пам'ятки, до яких можна дійти; або вже обрані раніше
+  $('#quickPick').onclick = () => {
+    if (!state.liked.size) deckPool(false).forEach((s) => state.liked.add(s.id));
+    saveSettings(); goRoute();
+  };
+  $('#startChip').onclick = chooseStart;
+  $('#loopChip').onclick = () => { state.mode = state.mode === 'open' ? 'closed' : 'open'; saveSettings(); replan(); };
+  $('#randomBox').onchange = (e) => { state.randomized = e.target.checked; state.omega = undefined; saveSettings(); replan(); };
+  $('#histPlay').onclick = () => {
+    try { localStorage.setItem('kp.histSeen', '1'); } catch { /* ignore */ }
+    if (state.histOn) { stopAll(); state.histOn = false; $('#histPlay').textContent = '\u25B6 ' + t('histPill'); return; }
+    speak(t('history').join(' '), { interrupt: true }); state.histOn = true; $('#histPlay').textContent = '\u275A\u275A ' + t('pause');
+  };
+  $('#histClose').onclick = () => { try { localStorage.setItem('kp.histSeen', '1'); } catch { /* ignore */ } if (state.histOn) stopAll(); state.histOn = false; $('#histPill').classList.add('hidden'); };
   $('#swipeDone').onclick = goRoute;
   $('#btnYes').onclick = () => decide(true);
   $('#btnNo').onclick = () => decide(false);
@@ -774,7 +879,7 @@ function wire() {
   $('#startWalk').onclick = () => startWalk(false);
   $('#startDemo').onclick = () => startWalk(true);
   $('#navSkip').onclick = () => { stopAll(); nextLeg(); };
-  $('#navStop').onclick = finishWalk;
+  $('#navStop').onclick = askStop;
   $('#navGmaps').onclick = () => { const t = state.nav && state.nav.leg.target; if (t) window.open(`https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lon}&travelmode=walking`, '_blank'); };
   $('#openEditor').onclick = (e) => { e.preventDefault(); show('editor'); renderEditor(); };
   $('#openAbout').onclick = (e) => { e.preventDefault(); renderAbout(); show('about'); };
@@ -799,6 +904,12 @@ function wire() {
   $('#edGraphSave').onclick = () => { if (!state.graph) { toast(t('graphNotYet')); return; } download('graph.json', JSON.stringify(state.graph.raw)); };
 }
 
+function setHero() {
+  const s = state.byId.get(1);
+  if (!s || !s.photo) return;
+  $('#hero').style.setProperty('--hero', `url("${s.photo}")`);
+  $('#heroAttr').textContent = [s.photoAuthor, s.photoLicense].filter(Boolean).join(', ');
+}
 async function init() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   initSpeech();
@@ -808,6 +919,7 @@ async function init() {
   state.data = await loadData();
   refreshSights();
   wire();
+  setHero();
   renderAbout();
   const h = location.hash.slice(1);
   show(['editor', 'about'].includes(h) ? h : 'home');

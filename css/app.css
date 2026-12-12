@@ -147,3 +147,95 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 input, select, textarea { font-size: 16px; }
 /* Жест гортання картки має працювати з будь-якого місця, зокрема з прокручуваного опису */
 .card * { touch-action: pan-y; }
+
+/* ===== Переробка інтерфейсу (грудень 2026): менше рішень, більше фото ===== */
+.hidden { display: none !important; }
+.invisible { visibility: hidden; }
+.linkbtn { background: none; border: 0; color: var(--brick2); text-decoration: underline; text-underline-offset: 3px; padding: 8px; font-size: 15px; }
+button.big { padding: 16px; font-size: 18px; font-weight: 700; border-radius: 14px; box-shadow: 0 6px 16px rgba(122, 62, 29, .28); }
+button.icon { min-width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; border-radius: 12px; }
+button.pill { border-radius: 99px; padding: 8px 14px; font-weight: 700; }
+
+/* Перший екран: фото фортеці, одне питання, одна дія */
+#home { background: var(--stone); }
+.hero { min-height: clamp(200px, 38vh, 360px); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px 20px 22px;
+  background-image: linear-gradient(to bottom, rgba(20, 10, 4, .05) 30%, rgba(20, 10, 4, .78)), var(--hero, linear-gradient(transparent, transparent)), linear-gradient(160deg, var(--brick), var(--brick2));
+  background-size: cover; background-position: center 40%; }
+@supports (height: 100dvh) { .hero { min-height: clamp(200px, 38dvh, 360px); } }
+.hero h1 { font-size: 34px; line-height: 1.05; margin: 0 0 6px; padding-right: 0; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.hero p { font-size: 17px; margin: 0; opacity: .95; }
+.hero-attr { position: absolute; right: 8px; bottom: 4px; font-size: 10px; opacity: .7; }
+.home-body { padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 12px; }
+.q { margin: 0; font-size: 20px; }
+.time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.time-grid button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; border-radius: 14px; text-align: left; border: 2px solid var(--line); }
+.time-grid button b { font-size: 20px; }
+.time-grid button small { color: var(--muted); font-size: 13px; }
+.time-grid button.on { border-color: var(--brick); background: #fbf1e8; box-shadow: inset 0 0 0 1px var(--brick); }
+.time-grid button.on small { color: var(--brick); }
+#quickPick { align-self: center; }
+.home-body .foot { margin: 2px 0 12px; }
+
+/* Картки */
+#swipe .topbar { gap: 10px; }
+.progress { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.progress .bar { flex: 1; height: 6px; border-radius: 99px; background: #e9e0d3; overflow: hidden; }
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--brick2); transition: width .25s; }
+.card .ph { height: 62%; }
+.card .lvl { position: absolute; left: 10px; top: 10px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.92); color: var(--brick); }
+.card .lvl.l1 { background: var(--brick); color: #fff; }
+.card .body { padding: 12px 16px 10px; }
+.card h3 { font-size: 22px; line-height: 1.15; margin-bottom: 2px; }
+.card .meta { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+.card .desc { margin: 0; font-size: 16px; }
+.card .desc.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .more { padding: 4px 0; font-size: 14px; }
+.card.end { justify-content: center; }
+.card.end .body { display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 6px; }
+.end-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.swipe-buttons { align-items: center; gap: 22px; }
+.round { width: 68px; height: 68px; min-width: 0; padding: 0; font-size: 28px; line-height: 1; border-width: 2px; box-shadow: 0 4px 12px rgba(60,40,20,.15); }
+.round.no { min-width: 0; color: var(--no); border-color: #f0c9c4; }
+.round.yes { min-width: 0; width: 76px; height: 76px; font-size: 32px; }
+.round.small-round { width: 48px; height: 48px; font-size: 20px; color: var(--muted); }
+
+/* Маршрут: велика карта і аркуш під нею */
+.map.route-map { height: 48vh; }
+@supports (height: 100dvh) { .map.route-map { height: 48dvh; } }
+.sheet { flex: 1; margin-top: -14px; position: relative; z-index: 500; background: var(--stone); border-radius: 18px 18px 0 0; padding: 14px 16px 8px; box-shadow: 0 -6px 18px rgba(60,40,20,.12); }
+.sumline { font-size: 18px; margin-bottom: 10px; }
+.sumline b { font-size: 20px; }
+.sumline p { margin: 0; font-size: 15px; }
+.sumline .dropped { font-size: 13px; color: var(--no); margin-top: 2px; }
+.chips { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.seg.mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.seg.mini button { padding: 8px 4px; font-size: 14px; border-radius: 10px; }
+.seg.mini button.on { background: var(--brick); color: #fff; border-color: var(--brick); }
+.chiprow { display: flex; gap: 8px; }
+.chip { flex: 1; font-size: 14px; padding: 8px 10px; border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.on { border-color: var(--brick2); color: var(--brick); }
+.near { margin: 4px 0 10px; }
+.near h3 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.near-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.near-card { flex: 0 0 132px; padding: 0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; text-align: left; scroll-snap-align: start; position: relative; }
+.near-card .nph { height: 84px; background: #d9cfc1 center/cover no-repeat; }
+.near-card .nname { font-size: 13px; font-weight: 600; padding: 6px 8px 0; line-height: 1.2; height: 38px; overflow: hidden; }
+.near-card .nplus { font-size: 12px; color: var(--ok); font-weight: 700; padding: 2px 8px 8px; }
+.near-card::after { content: '+'; position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 99px; background: var(--ok); color: #fff; font-weight: 800; text-align: center; line-height: 26px; }
+.stops { list-style: none; padding: 0; margin: 4px 0 8px; }
+.stops li { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.stops li .no { flex: none; width: 26px; height: 26px; border-radius: 99px; background: var(--brick); color: #fff; font-weight: 700; font-size: 13px; text-align: center; line-height: 26px; }
+.stops li.ret .no { background: #222; }
+.stops li .st { flex: 1; min-width: 0; }
+.stops li .x { flex: none; width: 36px; height: 36px; padding: 0; border-radius: 99px; color: var(--muted); font-size: 14px; }
+.stops .phase-sep { display: block; margin: 10px 0 2px; border-bottom: 0; }
+.actions.sticky { align-items: stretch; z-index: 600; }
+.modal-actions { position: sticky; bottom: 0; background: #fff; box-shadow: 0 -8px 12px rgba(255,255,255,.9); }
+.arr-more { padding: 2px 0; font-size: 14px; }
+.actions.sticky .primary { flex: 1; font-size: 17px; font-weight: 700; padding: 14px; }
+.actions.sticky .narrow { flex: 0 0 auto; padding: 14px 16px; }
+
+/* Прогулянка: історія міста як невелика картка */
+.histpill { display: flex; gap: 6px; padding: 8px 10px; background: #fbf1e8; border-bottom: 1px solid var(--line); }
+.histpill .hp-play { flex: 1; text-align: left; border-color: var(--brick2); color: var(--brick); font-weight: 600; }
+.histpill .hp-x { width: 42px; padding: 0; color: var(--muted); }
